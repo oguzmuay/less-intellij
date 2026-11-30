@@ -18,6 +18,9 @@ dependencies {
         // Local IDE when installed, otherwise download it (CI).
         if (ideaHome != null) local(ideaHome!!) else intellijIdea(providers.gradleProperty("ideaVersion").getOrElse("2026.3"))
         bundledPlugin("org.jetbrains.plugins.terminal")
+        // Optional: view tabs (JCEF) exposed as tools of the built-in MCP server.
+        bundledPlugin("com.intellij.mcpServer")
+        bundledPlugin("com.intellij.modules.jcef")
     }
 }
 

@@ -39,7 +39,8 @@ class SessionManager(private val project: Project) : Disposable {
             ?: CommandBuilder.autoName(request.provider, sessionList.map { it.name })
         val id = UUID.randomUUID().toString()
         val context = StatusCoordinator.launchContextFor(id, request.provider) +
-            MailboxLaunch.contextFor(project, id, request.provider)
+            MailboxLaunch.contextFor(project, id, request.provider) +
+            McpLaunch.contextFor(project, request.provider)
         val command = CommandBuilder.buildCommand(request, context)
         val sessionDisposable = Disposer.newDisposable(this, "LessAi session $name")
         val options = ShellStartupOptions.Builder().workingDirectory(project.basePath).build()

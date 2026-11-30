@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg:#fff; --fg:#1f2328; --muted:#656d76; --card:#f6f8fa; --line:#d0d7de; --hover:#eef1f4;
+          --important:#cf222e; --nit:#656d76; --pre_existing:#9a6700; --other:#2f6feb; }
+  html[data-theme=dark] { --bg:#1e1f22; --fg:#dfe1e5; --muted:#8c8f94; --card:#2b2d30; --line:#393b40; --hover:#34363a;
+          --important:#f75464; --nit:#8c8f94; --pre_existing:#d6a43b; --other:#548af7; }
+  body { margin:0; padding:20px 24px; background:var(--bg); color:var(--fg); font:13px -apple-system, system-ui, sans-serif; }
+  h1 { font-size:17px; margin:0 0 4px; } #summary { color:var(--muted); margin-bottom:12px; }
+  #filters { display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; }
+  #filters button { background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:12px; padding:2px 10px; cursor:pointer; font:inherit; }
+  #filters button.on { border-color:var(--fg); }
+  .f { background:var(--card); border:1px solid var(--line); border-left:3px solid var(--c); border-radius:6px;
+       padding:10px 12px; margin-bottom:8px; cursor:pointer; }
+  .f:hover { background:var(--hover); }
+  .head { display:flex; gap:8px; align-items:baseline; }
+  .sev { color:var(--c); font-size:11px; text-transform:uppercase; font-weight:600; }
+  .t { font-weight:600; flex:1; }
+  .loc { color:var(--muted); font:12px ui-monospace, Menlo, monospace; }
+  .d { margin-top:6px; white-space:pre-wrap; color:var(--fg); opacity:.9; }
+  #empty { color:var(--muted); }
+</style>
+</head>
+<body>
+<h1 id="title">Review</h1>
+<div id="summary"></div>
+<div id="filters"></div>
+<div id="list"><div id="empty">Waiting for findings…</div></div>
+<script>
+  let findings = [], filter = null;
+  const color = s => `var(--${['important', 'nit', 'pre_existing'].includes(s) ? s : 'other'})`;
+  function render() {
+    const counts = {};
+    findings.forEach(f => counts[f.severity || 'other'] = (counts[f.severity || 'other'] || 0) + 1);
+    const filters = document.getElementById('filters');
+    filters.replaceChildren(...[null, ...Object.keys(counts)].map(sev => {
+      const b = document.createElement('button');
+      b.textContent = sev === null ? `all ${findings.length}` : `${sev} ${counts[sev]}`;
+      b.className = filter === sev ? 'on' : '';
+      b.onclick = () => { filter = sev; render(); };
+      return b;
+    }));
+    const list = document.getElementById('list');
+    const shown = findings.filter(f => filter === null || (f.severity || 'other') === filter);
+    if (!shown.length) { list.innerHTML = `<div id="empty">${findings.length ? 'Nothing in this filter.' : 'No findings.'}</div>`; return; }
+    list.replaceChildren(...shown.map(f => {
+      const el = document.createElement('div');
+      el.className = 'f';
+      el.style.setProperty('--c', color(f.severity));
+      el.innerHTML = '<div class="head"><span class="sev"></span><span class="t"></span><span class="loc"></span></div><div class="d"></div>';
+      el.querySelector('.sev').textContent = f.severity || '';
+      el.querySelector('.t').textContent = f.title || '';
+      el.querySelector('.loc').textContent = f.file ? `${f.file}${f.line ? ':' + f.line : ''}` : '';
+      el.querySelector('.d').textContent = f.detail || '';
+      if (f.file) el.onclick = () => window.less && less.open(f.file, f.line || 1);
+      return el;
+    }));
+  }
+  window.onLessData = function (d) {
+    if (d.title !== undefined) document.getElementById('title').textContent = d.title;
+    if (d.summary !== undefined) document.getElementById('summary').textContent = d.summary;
+    if (Array.isArray(d.findings)) findings = d.findings;
+    if (d.finding) findings.push(d.finding);
+    render();
+  };
+</script>
+</body>
+</html>

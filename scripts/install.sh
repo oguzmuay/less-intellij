@@ -31,4 +31,12 @@ if [ -f "$HOME/.ideavimrc" ] && ! cmp -s ide-config/ideavimrc "$HOME/.ideavimrc"
   cp "$HOME/.ideavimrc" "$HOME/.ideavimrc.bak"       # keep the previous config once
 fi
 cp ide-config/ideavimrc "$HOME/.ideavimrc"
+
+# View components live in this repo so ones agents add are versioned; the plugin reads ~/.less/components.
+mkdir -p "$HOME/.less"
+if [ -e "$HOME/.less/components" ] && [ ! -L "$HOME/.less/components" ]; then
+  echo "~/.less/components exists and is not a link; leaving it alone."
+else
+  ln -sfn "$PWD/components" "$HOME/.less/components"
+fi
 echo "Done. Start IntelliJ and pick the LESS keymap in Settings > Keymap."

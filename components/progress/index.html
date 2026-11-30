@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg:#fff; --fg:#1f2328; --muted:#656d76; --track:#e7e9ec; --bar:#2f6feb; --ok:#1a7f37; --err:#cf222e; --log:#f6f8fa; }
+  html[data-theme=dark] { --bg:#1e1f22; --fg:#dfe1e5; --muted:#8c8f94; --track:#393b40; --bar:#548af7; --ok:#5fb865; --err:#f75464; --log:#2b2d30; }
+  body { margin:0; padding:24px; background:var(--bg); color:var(--fg); font:13px -apple-system, system-ui, sans-serif; }
+  #label { font-size:15px; margin-bottom:10px; }
+  .row { display:flex; align-items:center; gap:12px; }
+  .track { flex:1; height:10px; background:var(--track); border-radius:5px; overflow:hidden; }
+  #bar { height:100%; width:0; background:var(--bar); transition:width .3s; }
+  body.ok #bar { background:var(--ok); } body.error #bar { background:var(--err); }
+  #pct { min-width:120px; text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; }
+  #log { margin-top:16px; padding:10px; background:var(--log); border-radius:6px; font:12px ui-monospace, Menlo, monospace;
+         white-space:pre-wrap; max-height:calc(100vh - 140px); overflow:auto; }
+  #log:empty { display:none; }
+  .e { color:var(--err); }
+</style>
+</head>
+<body>
+<div id="label">Waiting for data…</div>
+<div class="row"><div class="track"><div id="bar"></div></div><div id="pct"></div></div>
+<div id="log"></div>
+<script>
+  const s = { status: 'running' };
+  const MAX_LINES = 2000;
+  window.onLessData = function (d) {
+    Object.assign(s, d);
+    if (d.exitCode !== undefined) s.status = d.exitCode === 0 ? 'ok' : 'error';
+    if (d.log !== undefined) {
+      const log = document.getElementById('log');
+      const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+      const line = document.createElement('div');
+      line.textContent = d.log;
+      if (d.stderr) line.className = 'e';
+      log.appendChild(line);
+      while (log.childElementCount > MAX_LINES) log.firstChild.remove();
+      if (atBottom) log.scrollTop = log.scrollHeight;
+    }
+    const pct = s.total ? 100 * (s.done || 0) / s.total : s.percent;
+    document.getElementById('bar').style.width = (pct === undefined ? (s.status === 'running' ? 0 : 100) : Math.min(100, pct)) + '%';
+    document.getElementById('pct').textContent =
+      (s.total ? `${s.done || 0} / ${s.total}  ` : '') + (pct === undefined ? '' : `${Math.round(pct)}%`);
+    document.getElementById('label').textContent =
+      (s.label || '') + (s.status === 'ok' ? ' ✓ done' : s.status === 'error' ? ` ✗ failed${s.exitCode !== undefined ? ' (exit ' + s.exitCode + ')' : ''}` : '');
+    document.body.className = s.status;
+  };
+</script>
+</body>
+</html>

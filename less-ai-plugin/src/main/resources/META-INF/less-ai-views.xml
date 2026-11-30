@@ -1,0 +1,8 @@
+<idea-plugin>
+    <!-- View tabs render in JCEF; without it the MCP view tools are not registered. -->
+    <depends>com.intellij.modules.jcef</depends>
+    <extensions defaultExtensionNs="com.intellij">
+        <fileEditorProvider implementation="dev.lessai.view.ViewEditorProvider"/>
+        <mcpServer.mcpToolset implementation="dev.lessai.view.ViewToolset"/>
+    </extensions>
+</idea-plugin>
