@@ -25,6 +25,13 @@ class PreviewProtocolTest {
         assertEquals(PageMessage.CodeDiff, PreviewProtocol.parse("""{"type":"codeDiff"}"""))
         assertEquals(PageMessage.Edit("on: push\n", "Removed needs: a → b"), PreviewProtocol.parse("""{"type":"edit","yaml":"on: push\n","summary":"Removed needs: a → b"}"""))
         assertEquals(PageMessage.Edit("x", "Edit pipeline graph"), PreviewProtocol.parse("""{"type":"edit","yaml":"x"}"""))
+        assertEquals(
+            PageMessage.StepOpen(103, 119),
+            PreviewProtocol.parse("""{"type":"stepOpen","jobId":"job:push","stepIndex":1,"name":"Push","kind":"run","startLine":103,"endLine":119,"yamlText":"- name: Push"}"""),
+        )
+        // Out-of-order or non-positive lines are clamped to a valid range.
+        assertEquals(PageMessage.StepOpen(5, 5), PreviewProtocol.parse("""{"type":"stepOpen","startLine":5,"endLine":2}"""))
+        assertEquals(PageMessage.StepOpen(1, 1), PreviewProtocol.parse("""{"type":"stepOpen","startLine":0,"endLine":0}"""))
     }
 
     @Test
@@ -40,6 +47,7 @@ class PreviewProtocolTest {
         assertNull(PreviewProtocol.parse("""{"type":"explode"}"""))
         assertNull(PreviewProtocol.parse("""{"type":"navigate"}"""))
         assertNull(PreviewProtocol.parse("""{"type":"edit"}"""))
+        assertNull(PreviewProtocol.parse("""{"type":"stepOpen","startLine":3}"""))
         assertNull(PreviewProtocol.parse("not json"))
         assertNull(PreviewProtocol.parse("[]"))
     }
@@ -47,11 +55,13 @@ class PreviewProtocolTest {
     @Test
     fun `render payload uses forge-hammer names and keeps nulls`() {
         val issue = LintIssue(3, 5, "bad \"x\"\n</script>", "expression", Severity.WARNING)
-        val json = PreviewProtocol.renderJson("on: push\n", PipelineKind.BITBUCKET_PIPELINES, listOf(issue), null, null)
+        val json = PreviewProtocol.renderJson("on: push\n", PipelineKind.BITBUCKET_PIPELINES, listOf(issue), null, null, ".github/workflows/ci.yml")
         val o = JsonParser.parseString(json).asJsonObject
         assertEquals("on: push\n", o["yaml"].asString)
         assertEquals("bitbucket", o["kind"].asString)
         assertTrue(o["proposal"].isJsonNull)
+        assertEquals(".github/workflows/ci.yml", o["fileKey"].asString)
+        assertTrue(o["stepOpen"].asBoolean)
         val i = o["issues"].asJsonArray[0].asJsonObject
         assertEquals(3, i["line"].asInt)
         assertEquals("warning", i["severity"].asString)

@@ -10,6 +10,7 @@ import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.fileEditor.FileEditorState
 import com.intellij.openapi.fileEditor.TextEditor
 import com.intellij.openapi.fileEditor.TextEditorWithPreview
+import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.LogicalPosition
 import com.intellij.openapi.editor.ScrollType
 import com.intellij.openapi.project.Project
@@ -102,6 +103,7 @@ class PipelinePreviewEditor(
             PageMessage.Reject -> pending?.let { changes.reject(it.id) }
             PageMessage.CodeDiff -> pending?.let { changes.showDiff(it.id) }
             is PageMessage.Edit -> applyEdit(msg.yaml, msg.summary)
+            is PageMessage.StepOpen -> selectLines(msg.startLine, msg.endLine)
         }
     }
 
@@ -126,13 +128,31 @@ class PipelinePreviewEditor(
 
     /** Moves the caret of the code half to [line] and focuses it, showing the code if only the preview is visible. */
     private fun navigate(line: Int) {
-        val split = split ?: return
-        if (split.getLayout() == TextEditorWithPreview.Layout.SHOW_PREVIEW) split.setLayout(TextEditorWithPreview.Layout.SHOW_EDITOR_AND_PREVIEW)
-        val editor = (split.textEditor as TextEditor).editor
+        val editor = codeEditor() ?: return
         val target = (line - 1).coerceIn(0, (editor.document.lineCount - 1).coerceAtLeast(0))
         editor.caretModel.moveToLogicalPosition(LogicalPosition(target, 0))
         editor.scrollingModel.scrollToCaret(ScrollType.CENTER)
         IdeFocusManager.getInstance(project).requestFocus(editor.contentComponent, true)
+    }
+
+    /** A clicked step: selects its whole lines in the code half (the real editor stands in for the web modal). */
+    private fun selectLines(startLine: Int, endLine: Int) {
+        val editor = codeEditor() ?: return
+        val doc = editor.document
+        if (doc.lineCount == 0) return
+        val first = (startLine - 1).coerceIn(0, doc.lineCount - 1)
+        val last = (endLine - 1).coerceIn(first, doc.lineCount - 1)
+        editor.caretModel.moveToOffset(doc.getLineStartOffset(first))
+        editor.selectionModel.setSelection(doc.getLineStartOffset(first), doc.getLineEndOffset(last))
+        editor.scrollingModel.scrollToCaret(ScrollType.CENTER)
+        IdeFocusManager.getInstance(project).requestFocus(editor.contentComponent, true)
+    }
+
+    /** The code half's editor, switching Preview-only to Split so it is visible. */
+    private fun codeEditor(): Editor? {
+        val split = split ?: return null
+        if (split.getLayout() == TextEditorWithPreview.Layout.SHOW_PREVIEW) split.setLayout(TextEditorWithPreview.Layout.SHOW_EDITOR_AND_PREVIEW)
+        return (split.textEditor as TextEditor).editor
     }
 
     private fun scheduleRender() {
@@ -153,7 +173,7 @@ class PipelinePreviewEditor(
     private fun render() {
         if (!loaded || Disposer.isDisposed(this)) return
         val pending = changes.pending(path)
-        js("window.forgeHammer&&window.forgeHammer.render(${PreviewProtocol.renderJson(document?.text.orEmpty(), kind, issues, pending?.proposed, pending?.source)})")
+        js("window.forgeHammer&&window.forgeHammer.render(${PreviewProtocol.renderJson(document?.text.orEmpty(), kind, issues, pending?.proposed, pending?.source, path)})")
     }
 
     private fun applyTheme() {

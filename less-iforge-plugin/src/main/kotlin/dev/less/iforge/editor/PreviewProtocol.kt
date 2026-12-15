@@ -25,6 +25,9 @@ sealed interface PageMessage {
 
     /** A graph edit (arrow removed/added, step deleted, undo): [yaml] is the whole new document text. */
     data class Edit(val yaml: String, val summary: String) : PageMessage
+
+    /** A step was clicked; [startLine]..[endLine] (1-based, inclusive) are its lines in the document. */
+    data class StepOpen(val startLine: Int, val endLine: Int) : PageMessage
 }
 
 /** Replace `[start, end)` of the old text with [text]; the smallest change that turns old into new. */
@@ -47,15 +50,20 @@ object PreviewProtocol {
             "reject" -> PageMessage.Reject
             "codeDiff" -> PageMessage.CodeDiff
             "edit" -> PageMessage.Edit(o.get("yaml").asString, o.get("summary")?.takeIf { it.isJsonPrimitive }?.asString ?: "Edit pipeline graph")
+            "stepOpen" -> {
+                val start = o.get("startLine").asInt.coerceAtLeast(1)
+                PageMessage.StepOpen(start, o.get("endLine").asInt.coerceAtLeast(start))
+            }
             else -> null
         }
     }.getOrNull()
 
     /**
-     * The render(json) payload: PipelineViewProps without callbacks; severity lower-case, kind in forge-hammer naming.
-     * Example: (yaml, GITHUB_ACTIONS, [], null, null) -> {"yaml":"...","kind":"github-actions","issues":[],"proposal":null}
+     * The render(json) payload: PipelineViewProps without callbacks; severity lower-case, kind in forge-hammer naming,
+     * [fileKey] (project-relative path) keeps dragged node positions per file, `stepOpen` sends step clicks to the host.
+     * Example: (yaml, GITHUB_ACTIONS, [], null, null, "ci.yml") -> {"yaml":"...","kind":"github-actions","issues":[],"proposal":null,...,"fileKey":"ci.yml","stepOpen":true}
      */
-    fun renderJson(yaml: String, kind: PipelineKind, issues: List<LintIssue>, proposal: String?, proposalSource: String?): String =
+    fun renderJson(yaml: String, kind: PipelineKind, issues: List<LintIssue>, proposal: String?, proposalSource: String?, fileKey: String): String =
         gson.newBuilder().serializeNulls().create().toJson(
             linkedMapOf(
                 "yaml" to yaml,
@@ -65,6 +73,8 @@ object PreviewProtocol {
                 },
                 "proposal" to proposal,
                 "proposalSource" to proposalSource,
+                "fileKey" to fileKey,
+                "stepOpen" to true,
             ),
         )
 
