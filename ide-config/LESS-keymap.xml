@@ -76,4 +76,7 @@
   <action id="LessMiddle.TogglePreview">
     <keyboard-shortcut first-keystroke="meta P" />
   </action>
+  <action id="iForge.OpenAiPanel">
+    <keyboard-shortcut first-keystroke="meta 9" />
+  </action>
 </keymap>

@@ -5,9 +5,25 @@
     <description>Edit, lint and fix CI pipeline files (GitHub Actions, GitLab CI, Bitbucket, Azure) with AI.</description>
 
     <depends>com.intellij.modules.platform</depends>
+    <!-- Code | Split | Preview editor: without JCEF pipeline files open as plain text. -->
+    <depends optional="true" config-file="iforge-jcef.xml">com.intellij.modules.jcef</depends>
+    <!-- actionlint / schema annotations are registered for the YAML language. -->
+    <depends optional="true" config-file="iforge-yaml.xml">org.jetbrains.plugins.yaml</depends>
+    <!-- iForge tools on IntelliJ's built-in MCP server. -->
+    <depends optional="true" config-file="iforge-mcp.xml">com.intellij.mcpServer</depends>
 
     <extensions defaultExtensionNs="com.intellij">
-        <toolWindow id="iForge AI" anchor="right" secondary="false"
-                    factoryClass="dev.less.iforge.IForgeToolWindowFactory"/>
+        <toolWindow id="iForge AI" anchor="right" secondary="false" icon="AllIcons.Actions.Lightning"
+                    factoryClass="dev.less.iforge.ai.IForgeToolWindowFactory"/>
+        <applicationConfigurable parentId="tools" id="dev.less.iforge.settings" displayName="iForge"
+                                 instance="dev.less.iforge.settings.IForgeConfigurable"/>
+        <editorNotificationProvider implementation="dev.less.iforge.lint.ActionlintMissingNotificationProvider"/>
     </extensions>
+
+    <actions>
+        <action id="iForge.OpenAiPanel" class="dev.less.iforge.actions.OpenAiPanelAction"
+                text="iForge AI" description="Open the iForge AI panel for the current pipeline file">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
 </idea-plugin>

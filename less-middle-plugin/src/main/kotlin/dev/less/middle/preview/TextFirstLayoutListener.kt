@@ -13,6 +13,7 @@ class TextFirstLayoutListener : FileEditorManagerListener {
         source.getAllEditors(file)
             .filterIsInstance<TextEditorWithPreview>()
             .filter { it.getLayout() != TextEditorWithPreview.Layout.SHOW_EDITOR }
+            .filter { it.name != "Pipeline Editor" } // iForge pipelines open in Split so the node graph is visible
             .forEach { it.setLayout(TextEditorWithPreview.Layout.SHOW_EDITOR) }
     }
 }

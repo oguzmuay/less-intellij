@@ -69,10 +69,36 @@ export JAVA_HOME="$HOME/Applications/IntelliJ IDEA.app/Contents/jbr/Contents/Hom
 - `iforge-core` Maven build'i: `less-iforge-plugin` `dev.iforge:iforge-core:0.1.0`'ı `mavenLocal()`'den (yalnız group `dev.iforge`)
   çözer; önce `../iforge/mvnw -f ../iforge/pom.xml -pl iforge-core -am install` çalışmalı (`install.sh`/`release.sh` yapar).
   `settings.gradle.kts` modülü yalnız `../iforge` varsa `include` eder; yoksa (CI) atlanır. `install.sh` / `release.sh` zip'i olmayan modülü atlar. `iforge-core` jar'ı zip'in
-  `lib/`'ine girer (Kotlin stdlib exclude, IDE'ninki kullanılır).
-- Aşama 0: sağda `iForge AI` tool window; seçili dosya `PipelineFiles.kindOf` ile tanınırsa "<dosya> · GitHub Actions",
-  değilse "Open a workflow file (.github/workflows/*.yml) to start" boş durumu (`selectionChanged` ile). Derleniyor,
-  IDE'de görsel olarak doğrulanmadı.
+  `lib/`'ine girer, bağımlılıksız (`isTransitive = false`): kotlin-stdlib, kotlinx-coroutines, kotlinx-serialization-json,
+  snakeyaml-engine IDE'nin boot classpath'inde (`product-info.json` ile doğrulandı). Zip `lib/`: iforge-core + plugin jar
+  (+ searchableOptions). Testler plain JUnit 5 (`src/test`, IDE'siz; core'un gerçek bağımlılıkları + gson testImplementation).
+- Paketler: `settings/` (app `IForgeSettings` -> `iforge.xml`, API key PasswordSafe'te; `agentConfigOf`/`limitsOf` saf;
+  proje `IForgeProjectState` workspace dosyasında mod + son sağlayıcı/model; `IForgeConfigurable` Settings > Tools > iForge),
+  `changes/` (`ProjectPipelines`: yol proje köküne göre, `list` = kök dosyalar + `.github/workflows/`; `IForgeChanges`
+  proje servisi: core `ChangeStore`, propose/apply/reject/showDiff, yazma `WriteCommandAction` tek undo + save, topic
+  `IForgeChangeListener`; `IdeWorkspace` = MCP için `PipelineWorkspace`), `editor/` (`PipelineEditorProvider` =
+  `TextEditorWithPreviewProvider`, başlangıç Split; `PipelinePreviewEditor` JCEF `loadHTML` ile `/iforge/forge-hammer.html`,
+  onLoadEnd'de `window.iforgeHost` (JBCefJSQuery) + `setTheme` + `render(json)`, 300 ms debounce, lint arka planda;
+  pending change gelince Code-only ise Split'e geçer; navigate -> caret + odak; `PreviewProtocol` saf), `lint/`
+  (`PipelineLint` core linter + 16'lık cache; `PipelineExternalAnnotator` YAML diline (`iforge-yaml.xml`); actionlint yoksa
+  `ActionlintMissingNotificationProvider` banner'ı: Settings / Dismiss), `ai/` (`AiPanel`: Target + Stop, sağlayıcı (marka
+  ikonları `resources/icons`, Simple Icons) + model (Ollama'da `· tools`), Auto|Manual `segmentedButton`, dosya başına
+  `AiSession` (timeline + history), `FixLoop.start` arka planda, olaylar EDT'de satır; Auto + CLEAN -> apply, aksi pending
+  change (panelde ve preview banner'ında Apply/Reject/Code diff); erişilemeyen sağlayıcı gri + sebep, seçilemez), `mcp/`
+  (`IForgeToolset`, `iforge-mcp.xml`), `actions/OpenAiPanelAction` (`iForge.OpenAiPanel`, LESS keymap'te Cmd+9; Cmd+8
+  macOS keymap'inde Services'te, Cmd+9 VersionControl'den Cmd+7'ye taşındığı için boş).
+- Optional depends: `com.intellij.modules.jcef` (editör; yoksa dosya düz metin açılır), `org.jetbrains.plugins.yaml`
+  (annotator), `com.intellij.mcpServer` (araçlar). MCP: `McpToolset` + `@McpTool`/`@McpDescription` suspend fonksiyonlar
+  (ViewToolset gibi); her core aracı için bir fonksiyon, argümanlar JSON'a çevrilip `McpToolDef.invoke`'a verilir,
+  `isError` -> `mcpFail(json)`. Proje `currentCoroutineContext().project`.
+- forge-hammer bundle'ı: `less-iforge-plugin/scripts/sync-forge-hammer.sh` (veya `./gradlew :less-iforge-plugin:syncForgeHammer`)
+  `../iflow/iflow-elements`'te `build:embed` çalıştırıp `src/main/resources/iforge/forge-hammer.html`'e kopyalar (commit'lenir).
+  Bundle `ready`'yi modül yüklenirken gönderir; host köprüsü onLoadEnd'de kurulduğu için o mesaj kaçabilir, ilk render
+  bu yüzden onLoadEnd'de yapılır. Headless Chrome ile protokol doğrulandı (ready/apply/codeDiff/navigate, diff görünümü):
+  `.claude/screens/pipeline/impl-plugin-preview.png`.
+- **IDE'de hiçbiri çalışırken görülmedi.** Riskler: less-middle'ın `TextFirstLayoutListener`'ı pipeline editörünü de
+  Code-only başlatır; 626 KB `loadHTML`; JBCefJSQuery'nin browser oluşturulduktan sonra yaratılması (ViewEditor ile aynı);
+  MCP tool'larının nullable/default parametreleri; PasswordSafe'in Settings açılırken EDT'de okunması.
 
 ## Notlar
 - Cmd+2 çakışması: IntelliJ'in `air` plugin'i `Activateair.threadsToolWindow`'u (Agent Sessions) macOS keymap'inde Cmd+2'ye bağlıyor; `LESS-keymap.xml` bu action'ı ve `ActivateBookmarksToolWindow`'u kaldırıyor. `air` ayrıca Cmd+Enter'ı (`Air.Chat.Prompt.SendNow`) kullanıyor, FindUsages ile çakışabilir.

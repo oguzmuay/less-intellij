@@ -1,0 +1,5 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <mcpServer.mcpToolset implementation="dev.less.iforge.mcp.IForgeToolset"/>
+    </extensions>
+</idea-plugin>
