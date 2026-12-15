@@ -102,8 +102,8 @@ class IForgeSettingsState {
     var defaultModel: String = "qwen3.6:35b-a3b-coding"
     var defaultMode: EditMode = EditMode.MANUAL
     var maxAttempts: Int = 3
-    var totalTimeoutSec: Int = 120
-    var requestTimeoutSec: Int = 60
+    var totalTimeoutSec: Int = 600
+    var requestTimeoutSec: Int = 300
 }
 
 /** Notified after iForge settings were applied. */
