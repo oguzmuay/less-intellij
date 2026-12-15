@@ -2,6 +2,7 @@ package dev.less.iforge.editor
 
 import com.intellij.ide.ui.LafManagerListener
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.event.DocumentEvent
 import com.intellij.openapi.editor.event.DocumentListener
 import com.intellij.openapi.fileEditor.FileDocumentManager
@@ -14,6 +15,7 @@ import com.intellij.openapi.editor.ScrollType
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.UserDataHolderBase
+import com.intellij.openapi.vfs.ReadonlyStatusHandler
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.wm.IdeFocusManager
 import com.intellij.ui.JBColor
@@ -99,7 +101,18 @@ class PipelinePreviewEditor(
             PageMessage.Apply -> pending?.let { changes.apply(it.id) }
             PageMessage.Reject -> pending?.let { changes.reject(it.id) }
             PageMessage.CodeDiff -> pending?.let { changes.showDiff(it.id) }
+            is PageMessage.Edit -> applyEdit(msg.yaml, msg.summary)
         }
+    }
+
+    /** Writes a graph edit into the document as one undoable command (Cmd+Z), changing only the lines that differ. */
+    private fun applyEdit(yaml: String, summary: String) {
+        val doc = document ?: return
+        if (!ReadonlyStatusHandler.ensureDocumentWritable(project, doc)) return
+        val change = PreviewProtocol.replacement(doc.immutableCharSequence, yaml) ?: return
+        WriteCommandAction.runWriteCommandAction(project, "iForge: $summary", null, {
+            doc.replaceString(change.start, change.end, change.text)
+        })
     }
 
     /** A change of this file arrived: show the diff (bringing the preview into view) or the plain graph again. */

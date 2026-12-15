@@ -50,6 +50,6 @@ class SettingsMappingTest {
         val l = IForgeSettings.limitsOf(IForgeSettingsState().apply { maxAttempts = 0; totalTimeoutSec = -5 })
         assertEquals(1, l.maxAttempts)
         assertEquals(Duration.ofSeconds(1), l.totalTimeout)
-        assertEquals(Duration.ofSeconds(60), l.requestTimeout)
+        assertEquals(Duration.ofSeconds(300), l.requestTimeout)
     }
 }

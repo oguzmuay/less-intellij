@@ -6,6 +6,7 @@ import dev.iforge.core.lint.LintIssue
 import dev.iforge.core.lint.Severity
 import dev.less.iforge.editor.PageMessage
 import dev.less.iforge.editor.PreviewProtocol
+import dev.less.iforge.editor.Replacement
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -22,12 +23,23 @@ class PreviewProtocolTest {
         assertEquals(PageMessage.Apply, PreviewProtocol.parse("""{"type":"apply"}"""))
         assertEquals(PageMessage.Reject, PreviewProtocol.parse("""{"type":"reject"}"""))
         assertEquals(PageMessage.CodeDiff, PreviewProtocol.parse("""{"type":"codeDiff"}"""))
+        assertEquals(PageMessage.Edit("on: push\n", "Removed needs: a → b"), PreviewProtocol.parse("""{"type":"edit","yaml":"on: push\n","summary":"Removed needs: a → b"}"""))
+        assertEquals(PageMessage.Edit("x", "Edit pipeline graph"), PreviewProtocol.parse("""{"type":"edit","yaml":"x"}"""))
+    }
+
+    @Test
+    fun `replacement keeps the common prefix and suffix`() {
+        assertEquals(Replacement(2, 4, ""), PreviewProtocol.replacement("a\nb\nc", "a\nc"))
+        assertEquals(Replacement(10, 10, "  # x\n"), PreviewProtocol.replacement("jobs:\n  a\n", "jobs:\n  a\n  # x\n"))
+        assertNull(PreviewProtocol.replacement("same", "same"))
+        assertEquals(Replacement(0, 3, "xyz"), PreviewProtocol.replacement("abc", "xyz"))
     }
 
     @Test
     fun `ignores unknown and malformed messages`() {
         assertNull(PreviewProtocol.parse("""{"type":"explode"}"""))
         assertNull(PreviewProtocol.parse("""{"type":"navigate"}"""))
+        assertNull(PreviewProtocol.parse("""{"type":"edit"}"""))
         assertNull(PreviewProtocol.parse("not json"))
         assertNull(PreviewProtocol.parse("[]"))
     }

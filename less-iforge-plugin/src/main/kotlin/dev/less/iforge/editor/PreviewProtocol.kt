@@ -22,7 +22,13 @@ sealed interface PageMessage {
 
     /** "Code diff" in the proposal banner. */
     data object CodeDiff : PageMessage
+
+    /** A graph edit (arrow removed/added, step deleted, undo): [yaml] is the whole new document text. */
+    data class Edit(val yaml: String, val summary: String) : PageMessage
 }
+
+/** Replace `[start, end)` of the old text with [text]; the smallest change that turns old into new. */
+data class Replacement(val start: Int, val end: Int, val text: String)
 
 /** JSON encoding and decoding of the host <-> forge-hammer embed protocol (contracts §1). */
 object PreviewProtocol {
@@ -40,6 +46,7 @@ object PreviewProtocol {
             "apply" -> PageMessage.Apply
             "reject" -> PageMessage.Reject
             "codeDiff" -> PageMessage.CodeDiff
+            "edit" -> PageMessage.Edit(o.get("yaml").asString, o.get("summary")?.takeIf { it.isJsonPrimitive }?.asString ?: "Edit pipeline graph")
             else -> null
         }
     }.getOrNull()
@@ -60,6 +67,19 @@ object PreviewProtocol {
                 "proposalSource" to proposalSource,
             ),
         )
+
+    /**
+     * The changed middle between two texts (common prefix and suffix kept), so carets and markers outside it stay put.
+     * Example: ("a\nb\nc", "a\nc") -> Replacement(2, 4, ""), equal texts -> null
+     */
+    fun replacement(old: CharSequence, new: String): Replacement? {
+        if (old.contentEquals(new)) return null
+        var start = 0
+        while (start < old.length && start < new.length && old[start] == new[start]) start++
+        var tail = 0
+        while (tail < old.length - start && tail < new.length - start && old[old.length - 1 - tail] == new[new.length - 1 - tail]) tail++
+        return Replacement(start, old.length - tail, new.substring(start, new.length - tail))
+    }
 
     /** Script that defines `window.iforgeHost`; [sendExpression] is the JBCefJSQuery call taking the variable `m`. */
     fun hostScript(sendExpression: String): String = "window.iforgeHost={postMessage:function(m){$sendExpression}};"
