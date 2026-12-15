@@ -64,5 +64,15 @@ export JAVA_HOME="$HOME/Applications/IntelliJ IDEA.app/Contents/jbr/Contents/Hom
 - View tab'ları (`less-ai-plugin/view/`, `less-ai-views.xml`; optional depends `com.intellij.mcpServer` + JCEF): IntelliJ'in yerleşik MCP sunucusuna `mcpServer.mcpToolset` ile `list_view_components`, `show_view`, `push_view_data`, `save_view_component` eklenir. `show_view` bir `ViewFile` (LightVirtualFile) açar, `ViewEditor` JCEF'te `~/.less/components/<ad>/index.html`'i yükler (install.sh bunu repodaki `components/`'a symlink'ler) ve veriyi `window.onLessData(json)` ile verir; bileşen `less.open(path, line)` ile dosyaya gidebilir. Kaynaklar (`ViewSources`): data / command (`sh -c`, stdout JSON satırları, diğerleri `{log}`, sonda `{exitCode}`, tab kapanınca süreç öldürülür) / file (500 ms mtime) / url (poll). Bileşenler: `progress`, `review`. Oturum başlarken `McpLaunch` sunucuyu `less` adıyla bağlar (Claude `--mcp-config`, Codex `-c mcp_servers.less.*`; header `IJ_MCP_SERVER_PROJECT_PATH`). Sunucu URL'si `McpServerService.serverStreamUrl` (makinede `http://127.0.0.1:64342/stream`). IDE'de doğrulanmadı: tool'ların nullable/default parametreleri, Codex'in HTTP MCP desteği, ~/.claude'da zaten `idea` sunucusu varken tool'ların iki kez görünmesi.
 - javap: `~/Library/Java/JavaVirtualMachines/openjdk-25.0.2/Contents/Home/bin/javap` var.
 
+## iForge (`less-iforge-plugin/`, `dev.less.iforge`, ad "iForge")
+- Plan: `docs/iforge-plan.md`. Ortak mantık `iforge-core` (saf Kotlin, `dev.iforge.core`) kardeş repo `../iforge`'da.
+- `iforge-core` Maven build'i: `less-iforge-plugin` `dev.iforge:iforge-core:0.1.0`'ı `mavenLocal()`'den (yalnız group `dev.iforge`)
+  çözer; önce `../iforge/mvnw -f ../iforge/pom.xml -pl iforge-core -am install` çalışmalı (`install.sh`/`release.sh` yapar).
+  `settings.gradle.kts` modülü yalnız `../iforge` varsa `include` eder; yoksa (CI) atlanır. `install.sh` / `release.sh` zip'i olmayan modülü atlar. `iforge-core` jar'ı zip'in
+  `lib/`'ine girer (Kotlin stdlib exclude, IDE'ninki kullanılır).
+- Aşama 0: sağda `iForge AI` tool window; seçili dosya `PipelineFiles.kindOf` ile tanınırsa "<dosya> · GitHub Actions",
+  değilse "Open a workflow file (.github/workflows/*.yml) to start" boş durumu (`selectionChanged` ile). Derleniyor,
+  IDE'de görsel olarak doğrulanmadı.
+
 ## Notlar
 - Cmd+2 çakışması: IntelliJ'in `air` plugin'i `Activateair.threadsToolWindow`'u (Agent Sessions) macOS keymap'inde Cmd+2'ye bağlıyor; `LESS-keymap.xml` bu action'ı ve `ActivateBookmarksToolWindow`'u kaldırıyor. `air` ayrıca Cmd+Enter'ı (`Air.Chat.Prompt.SendNow`) kullanıyor, FindUsages ile çakışabilir.

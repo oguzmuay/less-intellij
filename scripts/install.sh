@@ -17,8 +17,11 @@ if pgrep -f "$IDEA_APP/Contents/MacOS/idea" >/dev/null; then
   echo "IntelliJ is running. Quit it first (it rewrites its config on exit)."; exit 1
 fi
 
+# iforge-core is a Maven build in the sibling repo; the iForge plugin reads it from ~/.m2.
+if [ -d ../iforge ]; then ../iforge/mvnw -q -f ../iforge/pom.xml -pl iforge-core -am install; fi
 ./gradlew buildPlugin --no-daemon -q
 for dir in less-*-plugin; do
+  ls "$dir"/build/distributions/*.zip >/dev/null 2>&1 || continue   # module skipped by settings.gradle.kts (e.g. iForge without ../iforge)
   z=$(ls -t "$dir"/build/distributions/*.zip | head -1)   # newest zip only
   echo "Installing $z"
   rm -rf "$CONFIG/plugins/$dir"                             # drop old jars of previous versions

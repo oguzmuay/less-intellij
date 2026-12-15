@@ -13,6 +13,7 @@ IDEA_APP="${IDEA_HOME:-$HOME/Applications/IntelliJ IDEA.app}"
 
 # VERSION (e.g. 0.2.1) is the version of every plugin; defaults to the VERSION file. TAG defaults to release-$VERSION.
 VERSION="${VERSION:-$(tr -d '[:space:]' < VERSION)}"
+if [ -d ../iforge ]; then ../iforge/mvnw -q -f ../iforge/pom.xml -pl iforge-core -am install; fi
 ./gradlew buildPlugin --no-daemon -q -PpluginVersion="$VERSION"
 
 TAG="${TAG:-release-$VERSION}"
@@ -21,6 +22,7 @@ OUT=updatePlugins.xml
 echo '<?xml version="1.0" encoding="UTF-8"?>' > "$OUT"
 echo '<plugins>' >> "$OUT"
 for dir in less-*-plugin; do
+  ls "$dir"/build/distributions/*.zip >/dev/null 2>&1 || continue   # module skipped by settings.gradle.kts (e.g. iForge without ../iforge)
   ver="${VERSION:-$(sed -n 's/.*getOrElse("\(.*\)").*/\1/p' "$dir/build.gradle.kts")}"
   id=$(sed -n 's/.*id = "\(.*\)"/\1/p' "$dir/build.gradle.kts" | head -1)
   name=$(sed -n 's/.*name = "\(.*\)"/\1/p' "$dir/build.gradle.kts" | head -1)

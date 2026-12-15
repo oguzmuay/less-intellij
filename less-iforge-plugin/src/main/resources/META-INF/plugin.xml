@@ -1,0 +1,13 @@
+<idea-plugin>
+    <id>dev.less.iforge</id>
+    <name>iForge</name>
+    <vendor>less</vendor>
+    <description>Edit, lint and fix CI pipeline files (GitHub Actions, GitLab CI, Bitbucket, Azure) with AI.</description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="iForge AI" anchor="right" secondary="false"
+                    factoryClass="dev.less.iforge.IForgeToolWindowFactory"/>
+    </extensions>
+</idea-plugin>
