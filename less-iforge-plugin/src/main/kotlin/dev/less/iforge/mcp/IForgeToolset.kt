@@ -57,6 +57,25 @@ class IForgeToolset : McpToolset {
     suspend fun get_change_status(@McpDescription("changeId returned by propose_change") changeId: String): String =
         call("get_change_status", "changeId" to changeId)
 
+    @McpTool
+    @McpDescription(
+        "Search a public CI catalog for reusable steps: GitHub Marketplace actions, Azure Pipelines tasks, GitLab CI/CD " +
+            "Catalog components or Bitbucket pipes. Returns ids, latest versions and usage snippets."
+    )
+    suspend fun search_actions(
+        @McpDescription("github | azure | gitlab | bitbucket") provider: String,
+        @McpDescription("Search words, e.g. \"docker build\"") query: String,
+        @McpDescription("Maximum results, 1-50 (default 10)") limit: String? = null,
+    ): String = call("search_actions", "provider" to provider, "query" to query, "limit" to limit)
+
+    @McpTool
+    @McpDescription("Inputs, outputs and a usage snippet of one catalog action/task/component/pipe; GitHub versions come pinned to a commit SHA.")
+    suspend fun get_action_schema(
+        @McpDescription("github | azure | gitlab | bitbucket") provider: String,
+        @McpDescription("Id from search_actions, e.g. docker/build-push-action") id: String,
+        @McpDescription("Version or tag (default: latest)") version: String? = null,
+    ): String = call("get_action_schema", "provider" to provider, "id" to id, "version" to version)
+
     /** Runs core tool [name] on the calling project's workspace; tool errors become MCP errors. */
     private suspend fun call(name: String, vararg args: Pair<String, String?>): String {
         val project = currentCoroutineContext().project
