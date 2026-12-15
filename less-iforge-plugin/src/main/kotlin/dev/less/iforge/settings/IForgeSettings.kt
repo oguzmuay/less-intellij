@@ -99,7 +99,7 @@ class IForgeSettingsState {
     var geminiPath: String = ""
     var claudeConfigDir: String = ""
     var defaultProvider: ProviderId = ProviderId.OLLAMA_LOCAL
-    var defaultModel: String = ""
+    var defaultModel: String = "qwen3.6:35b-a3b-coding"
     var defaultMode: EditMode = EditMode.MANUAL
     var maxAttempts: Int = 3
     var totalTimeoutSec: Int = 120
